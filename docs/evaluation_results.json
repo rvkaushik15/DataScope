@@ -1,0 +1,71 @@
+{
+    "project": "DataScope",
+    "dataset": "server_metrics_labelled.csv",
+    "dataset_type": "synthetic",
+    "total_observations": 500,
+    "features": [
+        "cpu_usage",
+        "ram_usage",
+        "response_time",
+        "network_traffic"
+    ],
+    "random_state": 42,
+    "contamination": 0.05,
+    "training_rows": 350,
+    "testing_rows": 150,
+    "training_anomalies": 18,
+    "testing_anomalies": 7,
+    "model": "Isolation Forest",
+    "in_sample_evaluation": {
+        "accuracy": 1.0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1_score": 1.0,
+        "false_positive_rate": 0.0,
+        "confusion_matrix": {
+            "true_negative": 475,
+            "false_positive": 0,
+            "false_negative": 0,
+            "true_positive": 25
+        },
+        "roc_auc": 1.0,
+        "average_precision": 1.0
+    },
+    "held_out_evaluation": {
+        "accuracy": 1.0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1_score": 1.0,
+        "false_positive_rate": 0.0,
+        "confusion_matrix": {
+            "true_negative": 143,
+            "false_positive": 0,
+            "false_negative": 0,
+            "true_positive": 7
+        },
+        "roc_auc": 1.0,
+        "average_precision": 0.9999999999999998
+    },
+    "all_normal_baseline": {
+        "accuracy": 0.9533333333333334,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1_score": 0.0,
+        "false_positive_rate": 0.0,
+        "confusion_matrix": {
+            "true_negative": 143,
+            "false_positive": 0,
+            "false_negative": 7,
+            "true_positive": 0
+        }
+    },
+    "pca_explained_variance_percent": 88.72,
+    "limitations": [
+        "Synthetic dataset with injected anomalies.",
+        "In-sample evaluation is not independent.",
+        "Held-out data comes from the same synthetic distribution.",
+        "Contamination uses the known synthetic design.",
+        "In-sample ranking metrics use rounded engine scores.",
+        "Results do not establish real-world detection accuracy."
+    ]
+}
