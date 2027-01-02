@@ -22,7 +22,7 @@ The [comparison script](../scripts/check_browser_results.py) recalculated the tw
 
 ## Published site
 
-The [release workflow](https://github.com/rvkaushik15/DataScope/actions/runs/53294911453) built and deployed [4b1914e](https://github.com/rvkaushik15/DataScope/commit/4b1914e1acc6df933f40bfd3239b78db16f7fe1a). All 14 files served over HTTPS matched the GitHub Pages artifact by SHA-256, totaling 476,089 bytes before compression. A Windows build initially produced different whitespace in the HTML. Pinning that source file to LF in Git made all 14 local files match too.
+The [release workflow](https://github.com/rvkaushik15/DataScope/actions/runs/53294911453) built and deployed [4b1914e](https://github.com/rvkaushik15/DataScope/commit/4b1914e1acc6df933f40bfd3239b78db16f7fe1a). All 14 files served over HTTPS matched the GitHub Pages artifact by SHA-256, totaling 476,089 bytes before compression. Windows line endings changed the bytes of some static files in older checkouts. Git now pins the HTML template, CSV samples and SVG icon to LF. Use a fresh checkout of the matching release with those attributes for an exact comparison.
 
 | Check | Evidence |
 | --- | --- |

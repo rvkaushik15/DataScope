@@ -1,2 +1,3 @@
 datasets/*.csv text eol=lf
 frontend/index.html text eol=lf
+frontend/public/*.svg text eol=lf
