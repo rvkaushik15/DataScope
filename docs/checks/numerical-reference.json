@@ -1,0 +1,24 @@
+{
+  "server_metrics.csv": {
+    "rows": 500,
+    "summary_values_checked": 24,
+    "unique_feature_pairs": 6,
+    "max_absolute_correlation_error": 1.5543122344752192e-15,
+    "pca_coordinates_checked": 1000,
+    "max_absolute_pca_error": 4.999232836450096e-05,
+    "browser_flags": 25,
+    "sklearn_flags": 25,
+    "shared_flags": 25
+  },
+  "winequality-red.csv": {
+    "rows": 1599,
+    "summary_values_checked": 66,
+    "unique_feature_pairs": 55,
+    "max_absolute_correlation_error": 3.042011087472929e-14,
+    "pca_coordinates_checked": 3198,
+    "max_absolute_pca_error": 4.9978959990482075e-05,
+    "browser_flags": 80,
+    "sklearn_flags": 80,
+    "shared_flags": 65
+  }
+}

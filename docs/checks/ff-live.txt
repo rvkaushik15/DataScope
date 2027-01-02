@@ -1,0 +1,16 @@
+Firefox 162.0.1 public site
+PASS workspace axe scan
+PASS report axe scan
+PASS correlations axe scan
+PASS statistics axe scan
+PASS flagged rows axe scan
+PASS wine, review rate, PCA, statistics, correlation, row search, 100-row cap and CSV export
+PASS server upload and in-sample labels, all 500 rows checked
+PASS history axe scan
+PASS history persistence, clearing, validation recovery, save opt-out and formula escaping
+PASS 320 px report views
+PASS mobile report axe scan
+PASS 390 px report views
+PASS 768 px report views
+PASS 1024 px report views
+PASS no off-site or non-GET traffic, no browser errors

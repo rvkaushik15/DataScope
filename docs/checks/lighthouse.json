@@ -1,0 +1,57 @@
+{
+  "url": "https://rvkaushik15.github.io/DataScope/",
+  "version": "13.9.1",
+  "fetchTime": "2027-01-02T12:08:34.330Z",
+  "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36 Edg/159.0.0.0",
+  "formFactor": "mobile",
+  "throttling": "simulate",
+  "scores": {
+    "performance": 96,
+    "accessibility": 100,
+    "best-practices": 100,
+    "seo": 100
+  },
+  "metrics": {
+    "first-contentful-paint": "1.2 s",
+    "largest-contentful-paint": "1.2 s",
+    "speed-index": "2.0 s",
+    "total-blocking-time": "220 ms",
+    "cumulative-layout-shift": "0",
+    "total-byte-weight": "Total size was 140 KiB"
+  },
+  "issues": [
+    [
+      "total-blocking-time",
+      "220 ms"
+    ],
+    [
+      "max-potential-fid",
+      "430 ms"
+    ],
+    [
+      "mainthread-work-breakdown",
+      "2.1 s"
+    ],
+    [
+      "unused-javascript",
+      "Est savings of 33 KiB"
+    ],
+    [
+      "bf-cache",
+      "2 failure reasons"
+    ],
+    [
+      "cache-insight",
+      "Est savings of 100 KiB"
+    ],
+    [
+      "network-dependency-tree-insight",
+      "Network dependency tree"
+    ],
+    [
+      "render-blocking-insight",
+      "Est savings of 120 ms"
+    ]
+  ],
+  "warnings": []
+}
