@@ -7,6 +7,9 @@ from sklearn.decomposition import PCA
 from sklearn.preprocessing import StandardScaler
 from sklearn.impute import SimpleImputer
 
+from .dataset import MAX_ROWS, prepare_frame
+from .security import sanitize_csv_export
+
 
 def analyze_dataset(df, contamination=0.05):
     """
@@ -23,17 +26,17 @@ def analyze_dataset(df, contamination=0.05):
             "The dataset must contain at least 10 rows."
         )
 
-    if len(df) > 10000:
+    if len(df) > MAX_ROWS:
         raise ValueError(
             "The dataset cannot exceed 10,000 rows."
         )
 
-    if not 0 < contamination <= 0.5:
+    if not 0.01 <= contamination <= 0.20:
         raise ValueError(
-            "Contamination must be between 0 and 0.5."
+            "Contamination must be between 0.01 and 0.20."
         )
 
-    df = df.copy().reset_index(drop=True)
+    df, original = prepare_frame(df)
 
 
     # 2. Generate dataset overview
@@ -46,19 +49,8 @@ def analyze_dataset(df, contamination=0.05):
     }
 
 
-    # 3. Select numerical columns
-    # Exclude known ground-truth labels
-    numeric_df = df.select_dtypes(
-        include=[np.number]
-    ).drop(
-        columns=["is_anomaly"],
-        errors="ignore"
-    )
-
-    numeric_df = numeric_df.replace(
-        [np.inf, -np.inf],
-        np.nan
-    )
+    # 3. Labels, old predictions and non-finite values were handled above.
+    numeric_df = df.select_dtypes(include=[np.number])
 
     # Remove empty and constant columns
     numeric_df = numeric_df.dropna(axis=1, how="all")
@@ -94,7 +86,11 @@ def analyze_dataset(df, contamination=0.05):
     # 5. Handle missing numerical values
     imputer = SimpleImputer(strategy="median")
 
-    cleaned_data = imputer.fit_transform(numeric_df)
+    # Bound extreme inputs before squaring. Restore their original units for
+    # user-facing statistics. Normal inputs retain the original sklearn path.
+    magnitude = numeric_df.abs().max()
+    units = magnitude.where((magnitude > 1e100) | (magnitude < 1e-100), 1.0)
+    cleaned_data = imputer.fit_transform(numeric_df / units)
 
     cleaned_df = pd.DataFrame(
         cleaned_data,
@@ -105,26 +101,35 @@ def analyze_dataset(df, contamination=0.05):
     # 6. Calculate descriptive statistics
     stats_df = cleaned_df.describe().transpose()
 
+    measures = ["mean", "std", "min", "50%", "max"]
+    with np.errstate(over="ignore"):
+        stats_df[measures] = stats_df[measures].mul(units, axis=0)
+    if not np.isfinite(stats_df[measures].to_numpy()).all():
+        raise ValueError("Statistics exceed the supported range. Rescale the data.")
+
     statistics = []
 
     for column, row in stats_df.iterrows():
         statistics.append({
             "column": str(column),
             "count": int(row["count"]),
-            "mean": round(float(row["mean"]), 4),
-            "std": round(float(row["std"]), 4),
-            "min": round(float(row["min"]), 4),
-            "median": round(float(row["50%"]), 4),
-            "max": round(float(row["max"]), 4),
+            "mean": float(row["mean"]),
+            "std": float(row["std"]),
+            "min": float(row["min"]),
+            "median": float(row["50%"]),
+            "max": float(row["max"]),
         })
 
 
     # 7. Generate correlation matrix
     correlation_df = cleaned_df.corr().round(4)
 
+    if not np.isfinite(correlation_df.to_numpy()).all():
+        raise ValueError("Could not calculate finite correlations. Rescale the data.")
+
     correlation_matrix = {
         "columns": numeric_columns,
-        "values": correlation_df.fillna(0).values.tolist(),
+        "values": correlation_df.clip(-1, 1).values.tolist(),
     }
 
 
@@ -172,6 +177,9 @@ def analyze_dataset(df, contamination=0.05):
 
     coordinates = pca.fit_transform(scaled_data)
 
+    if not (np.isfinite(coordinates).all() and np.isfinite(pca.explained_variance_ratio_).all()):
+        raise ValueError("Could not project the data. Rescale the numeric features.")
+
     explained_variance = [
         round(float(value * 100), 2)
         for value in pca.explained_variance_ratio_
@@ -192,7 +200,7 @@ def analyze_dataset(df, contamination=0.05):
 
 
     # 13. Generate complete analysed dataset
-    result_df = df.copy()
+    result_df = original.copy()
 
     result_df["ds_anomaly"] = anomaly_labels
     result_df["ds_anomaly_score"] = anomaly_scores.round(4)
@@ -260,7 +268,7 @@ def analyze_dataset(df, contamination=0.05):
         "pca": {
             "explained_variance": explained_variance,
             "total_explained_variance": round(
-                sum(explained_variance),
+                float(pca.explained_variance_ratio_.sum() * 100),
                 2
             ),
             "points": scatter_data,
@@ -268,5 +276,7 @@ def analyze_dataset(df, contamination=0.05):
 
         "anomalies": anomaly_records,
 
-        "export_csv": result_df.to_csv(index=False),
+        "export_csv": sanitize_csv_export(
+            result_df.to_csv(index=False, lineterminator="\r\n")
+        ),
     }

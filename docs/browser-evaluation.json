@@ -1,0 +1,45 @@
+{
+  "engine": "DataScope browser pipeline evaluated in Node",
+  "review_fraction": 0.05,
+  "server_metrics.csv": {
+    "rows": 500,
+    "features": 4,
+    "duplicate_rows": 0,
+    "flagged": 25,
+    "top_row": 43,
+    "top_score": 0.7149,
+    "pca_variance_percent": 88.72
+  },
+  "server_metrics_labelled.csv": {
+    "rows": 500,
+    "features": 4,
+    "duplicate_rows": 0,
+    "flagged": 25,
+    "top_row": 43,
+    "top_score": 0.7149,
+    "pca_variance_percent": 88.72,
+    "same_predictions_as_unlabelled": true,
+    "in_sample": {
+      "true_positive": 25,
+      "false_positive": 0,
+      "true_negative": 475,
+      "false_negative": 0,
+      "precision": 1,
+      "recall": 1,
+      "f1": 1
+    }
+  },
+  "winequality-red.csv": {
+    "rows": 1599,
+    "features": 11,
+    "duplicate_rows": 240,
+    "flagged": 80,
+    "top_row": 152,
+    "top_score": 0.6771,
+    "pca_variance_percent": 45.68
+  },
+  "limitations": [
+    "Server labels describe injected anomalies. These results use the same rows for fitting and evaluation.",
+    "The wine data has no anomaly labels. Quality is excluded from analysis. Flagged rows are review candidates."
+  ]
+}

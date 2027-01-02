@@ -1,37 +1,36 @@
-import { RefreshCw, Trash2 } from "lucide-react";
+import { useState } from "react";
+import { ArrowRight, History, RefreshCw, Trash2 } from "lucide-react";
+import { local } from "../services/api";
 import type { HistoryRecord } from "../types/analysis";
 import TableRegion from "./TableRegion";
 
 interface Props {
-  records: HistoryRecord[];
-  error: string;
-  busy: boolean;
-  clearing: boolean;
-  onRefresh: () => void;
-  onClear: () => void;
+  records:HistoryRecord[]; error:string; busy:boolean;
+  onRefresh:()=>void; onClear:()=>void; start:()=>void;
 }
-
-export default function AnalysisHistory({ records, error, busy, clearing, onRefresh, onClear }: Props) {
-  return (
-    <section className="report-section history-section" aria-labelledby="history-heading">
-      <div className="section-heading">
-        <div><p className="section-index">Archive / Local database</p><h2 id="history-heading">Saved analyses</h2><p className="small muted">{records.length} recent records · summaries only</p></div>
-        <div className="button-group">
-          <button type="button" className="button secondary" onClick={onRefresh} disabled={clearing}><RefreshCw size={16} aria-hidden="true" /> Refresh</button>
-          <button type="button" className="button destructive" onClick={onClear} disabled={!records.length || busy || clearing}><Trash2 size={16} aria-hidden="true" /> {clearing ? "Clearing…" : "Clear history"}</button>
-        </div>
-      </div>
-      <p className="small history-status" role="status">{error || (clearing ? "Clearing saved summaries…" : "History is stored locally in SQLite.")}</p>
-      <TableRegion label="Scrollable saved analyses">
-        <table className="data-table">
-          <caption className="sr-only">Saved analysis summaries</caption>
-          <thead><tr>{["Dataset", "Rows", "Features", "Flagged", "Rate", "PCA variance", "Analyzed on"].map((name) => <th scope="col" key={name}>{name}</th>)}</tr></thead>
-          <tbody>
-            {records.map((record) => <tr key={record.id}><th scope="row">{record.filename}</th><td>{record.total_rows.toLocaleString()}</td><td>{record.numeric_columns}</td><td>{record.total_anomalies}</td><td>{record.anomaly_rate.toFixed(2)}%</td><td>{record.pca_variance.toFixed(2)}%</td><td><time dateTime={record.created_at}>{new Date(record.created_at).toLocaleString()}</time></td></tr>)}
-            {!records.length && <tr><td colSpan={7}>No saved analyses yet.</td></tr>}
-          </tbody>
-        </table>
-      </TableRegion>
+export default function AnalysisHistory({records,error,busy,onRefresh,onClear,start}:Props){
+  const [query,set]=useState("");
+  const shown=records.filter(row=>row.filename.toLowerCase().includes(query.trim().toLowerCase()));
+  return <>
+    <div className="intro"><h1>Analysis history<span>.</span></h1>
+      <p>{local?"Up to 50 summaries in this browser.":"Summaries on the configured Django server."} Reimport the original CSV to run a new report.</p>
+    </div>
+    <section className="surface history">
+      <div className="row"><h2>Saved summaries</h2>
+        <div className="actions"><button disabled={busy} onClick={onRefresh}><RefreshCw/>Refresh</button>
+          <button disabled={busy || (!records.length&&!error)} onClick={onClear}><Trash2/>Clear history</button></div></div>
+      {error&&<p role="alert">{error}</p>}
+      {!records.length?<div className="empty"><History/><h3>No saved analyses yet</h3>
+        <button className="primary" onClick={start}>Explore a dataset<ArrowRight/></button></div>:<>
+        <label className="search"><input type="search" aria-label="Find a dataset" placeholder="Find a dataset" value={query} onChange={e=>set(e.target.value)}/></label>
+        <TableRegion label="Saved analyses"><table>
+        <thead><tr>{["Dataset","Rows","Features","Flagged","Rate","PCA variance","Analyzed on"].map(h=><th scope="col" key={h}>{h}</th>)}</tr></thead>
+        <tbody>{shown.map(r=><tr key={r.id}><th scope="row">{r.filename}</th><td>{r.total_rows.toLocaleString()}</td>
+          <td>{r.numeric_columns}</td><td>{r.total_anomalies}</td><td>{r.anomaly_rate}%</td>
+          <td>{r.pca_variance}%</td><td><time dateTime={r.created_at}>{new Date(r.created_at).toLocaleString()}</time></td></tr>)}</tbody>
+        </table></TableRegion>
+        {!shown.length&&<p>No matching summaries.</p>}
+      </>}
     </section>
-  );
+  </>;
 }

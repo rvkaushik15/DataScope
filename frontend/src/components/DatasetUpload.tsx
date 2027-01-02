@@ -1,85 +1,84 @@
-import { useRef, useState } from "react";
-import { FileSpreadsheet, Upload } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { ArrowRight, ArrowUpRight, ChevronLeft, ChevronRight, Download, FileSpreadsheet, Info, Upload, X } from "lucide-react";
+import { local, onDevice } from "../services/api";
+import wine from "../../../datasets/winequality-red.csv?url";
+import server from "../../../datasets/server_metrics.csv?url";
+import PCAChart from "./PCAChart";
+import type { AnalysisResult } from "../types/analysis";
+
+const samples=[
+  {name:"Red wine quality",url:wine,file:"winequality-red.csv",source:"UCI Wine Quality"},
+  {name:"Server metrics",url:server,file:"server_metrics.csv",source:"Synthetic data"}
+];
 
 interface Props {
-  file: File | null;
-  contamination: number;
-  loading: boolean;
-  blocked: boolean;
-  onSelect: (file?: File) => void;
-  onContamination: (value: number) => void;
-  onAnalyze: () => void;
+  file:File|null; busy:boolean; rate:number; saving:boolean;
+  choose:(file:File|null)=>void; change:(n:number)=>void;
+  run:(file:File,rate:number)=>Promise<void>; save:(on:boolean)=>void; guide:()=>void;
 }
 
-export default function DatasetUpload({
-  file, contamination, loading, blocked, onSelect, onContamination, onAnalyze,
-}: Props) {
-  const disabled = loading || blocked;
-  const input = useRef<HTMLInputElement>(null);
-  const [dragging, setDragging] = useState(false);
+function Sample({run,busy}:Pick<Props,"run"|"busy">) {
+  const [index,set]=useState(0);
+  const sample=samples[index];
+  const [preview,loaded]=useState<{data:AnalysisResult,file:File}|null>(null);
+  const [error,fail]=useState(false);
+  const [attempt,retry]=useState(0);
+  useEffect(()=>{
+    const task=new AbortController();
+    async function get(){
+      const response=await fetch(sample.url,{signal:task.signal,credentials:"omit"});
+      if(!response.ok) throw new Error();
+      const file=new File([await response.blob()],sample.file,{type:"text/csv"});
+      const data=await onDevice(file,.05,task.signal);
+      if(!task.signal.aborted) loaded({data,file});
+    }
+    void get().catch(()=>{if(!task.signal.aborted)fail(true);});
+    return ()=>task.abort();
+  },[sample,attempt]);
+  function change(delta:number){
+    loaded(null);fail(false);set((index+delta+samples.length)%samples.length);
+  }
+  return <section className="sample" aria-label="Sample analysis">
+    <div className="row"><span className="eyebrow">Sample analysis</span>
+      <div className="arrows"><button aria-label="Previous sample" disabled={busy} onClick={()=>change(-1)}><ChevronLeft/></button>
+        <button aria-label="Next sample" disabled={busy} onClick={()=>change(1)}><ChevronRight/></button></div></div>
+    <h2 aria-live="polite">{sample.name}</h2>
+    {preview?<><p>{preview.data.overview.total_rows.toLocaleString("en-US")} rows &nbsp;·&nbsp; {preview.data.overview.numeric_columns} features &nbsp;·&nbsp; {preview.data.anomaly_summary.total_anomalies} flagged</p>
+      <PCAChart data={preview.data.pca} compact/></>:<div className="waiting" role="status">{error?
+        <button onClick={()=>{fail(false);retry(n=>n+1);}}>Sample unavailable. Retry</button>:"Projecting sample data…"}</div>}
+    <div className="row sample-end">
+      <button disabled={!preview||busy} onClick={()=>preview && void run(preview.file,5)}>Open sample report <ArrowUpRight/></button>
+      <a href={sample.url} download={sample.file} aria-label={"Download "+sample.source+" CSV"} title="Download sample CSV"><Download/></a>
+    </div>
+  </section>;
+}
 
-  return (
-    <section className="upload-workspace" aria-labelledby="upload-heading">
-      <div className="upload-intro">
-        <p className="section-index">01 / Input</p>
-        <h2 id="upload-heading">Select a dataset</h2>
-        <p id="upload-help" className="muted">CSV, up to 5 MB and 10,000 rows. At least two varying numerical features.</p>
-        <input
-          ref={input}
-          type="file"
-          accept=".csv,text/csv"
-          hidden
-          disabled={disabled}
-          onChange={(event) => {
-            onSelect(event.target.files?.[0]);
-            event.target.value = "";
-          }}
-        />
-        <button
-          type="button"
-          className={`file-picker${dragging ? " is-dragging" : ""}`}
-          disabled={disabled}
-          aria-describedby="upload-help"
-          onClick={() => input.current?.click()}
-          onDragOver={(event) => { event.preventDefault(); if (!disabled) setDragging(true); }}
-          onDragLeave={() => setDragging(false)}
-          onDrop={(event) => {
-            event.preventDefault();
-            setDragging(false);
-            if (!disabled) onSelect(event.dataTransfer.files[0]);
-          }}
-        >
-          {file ? <FileSpreadsheet size={24} aria-hidden="true" /> : <Upload size={24} aria-hidden="true" />}
-          <span className="file-copy">
-            <strong>{file ? file.name : "Choose CSV file"}</strong>
-            <span>{file ? `${(file.size / 1024).toFixed(1)} KB · Click to replace` : "or drop a file here"}</span>
-          </span>
+export default function DatasetUpload({file,busy,rate,saving,choose,change,run,save,guide}:Props) {
+  const input=useRef<HTMLInputElement>(null);
+  const [over,drag]=useState(false);
+  return <div className="workspace">
+    <section className="import" aria-labelledby="upload">
+      <div className="row"><h2 id="upload">Import dataset</h2><button className="hint" onClick={guide}><Info/>File requirements</button></div>
+      <input ref={input} hidden type="file" accept=".csv,text/csv" aria-label="Upload CSV" disabled={busy} onChange={e=>{
+        if(e.target.files?.[0]) choose(e.target.files[0]); e.target.value="";
+      }}/>
+      <div className={"drop"+(over?" over":"")} onDragOver={e=>{e.preventDefault();drag(true);}} onDragLeave={()=>drag(false)}
+        onDrop={e=>{e.preventDefault();drag(false);if(!busy)choose(e.dataTransfer.files[0]??null);}}>
+        <button className="target" disabled={busy} onClick={()=>input.current?.click()}>
+          <span className="upload-icon">{file?<FileSpreadsheet/>:<Upload/>}</span>
+          <strong>{file?file.name:"Drop your CSV here"}</strong>
+          <span>{file?(file.size/1024).toFixed(1)+" KiB · ":"or "}<b>{file?"Replace file":"browse files"}</b></span>
+          {!file&&<small>UTF-8 CSV · Up to 5 MiB · 10,000 rows</small>}
         </button>
+        {file&&<button className="remove" aria-label="Remove file" disabled={busy} onClick={()=>choose(null)}><X/></button>}
       </div>
-      <div className="upload-controls">
-        <div className="range-heading">
-          <label htmlFor="contamination">Assumed anomaly proportion</label>
-          <output htmlFor="contamination">{contamination}%</output>
-        </div>
-        <input
-          id="contamination"
-          type="range"
-          min={1} max={20} step={1}
-          value={contamination}
-          disabled={disabled}
-          aria-valuetext={`${contamination} percent`}
-          aria-describedby="contamination-help"
-          onChange={(event) => onContamination(Number(event.target.value))}
-        />
-        <div className="range-labels"><span>1%</span><span>20%</span></div>
-        <p id="contamination-help" className="muted small">Controls approximately how many observations the model flags.</p>
-        <button type="button" className="button primary run-button" disabled={!file || disabled} onClick={onAnalyze}>
-          {loading ? "Analyzing…" : "Run analysis"}
-        </button>
-        <div className="run-status small" role="status" aria-live="polite" aria-atomic="true">
-          {loading ? <span>Working: training Isolation Forest and computing PCA.</span> : blocked ? <span>Finishing history update.</span> : <span>Isolation Forest / Principal component analysis</span>}
-        </div>
-      </div>
+      <div className="row"><label htmlFor="rate">Review rate</label><output htmlFor="rate">{rate}%</output></div>
+      <input type="range" id="rate" min="1" max="20" value={rate} disabled={busy} onChange={e=>change(+e.target.value)} aria-describedby="rate-info"/>
+      <p className="caption" id="rate-info">Flag roughly the most unusual {rate}% of rows for review.</p>
+      <button className="primary full" disabled={!file||busy} onClick={()=>file && void run(file,rate)}>Analyze dataset <ArrowRight/></button>
+      {local?<label className="check"><input type="checkbox" checked={saving} disabled={busy} onChange={e=>save(e.target.checked)}/>Save summary in this browser</label>:
+        <p className="caption">Running an analysis sends this CSV to your configured Django server.</p>}
     </section>
-  );
+    <Sample run={run} busy={busy}/>
+  </div>;
 }

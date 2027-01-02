@@ -1,399 +1,116 @@
-
 # DataScope
 
-An automated data intelligence platform for exploratory
-data analysis, anomaly detection, and interactive
-visualization of numerical datasets.
+[Open DataScope](https://rvkaushik15.github.io/DataScope/) · [Test results](docs/QA.md) · [Architecture](docs/ARCHITECTURE.md) · [Datasets](datasets/README.md)
 
-DataScope combines a Django REST API, a React and TypeScript
-frontend, and unsupervised machine learning to transform
-CSV datasets into structured analytical reports.
+DataScope turns a numerical CSV into an interactive report. Check missing values and duplicate rows, explore feature relationships, and review observations ranked by Isolation Forest. The public app runs the analysis in your browser. You can use it without an account, an API key or a Python installation.
 
-## Project Overview
+![DataScope workspace with CSV import and a sample analysis](docs/screenshots/01-dashboard.png)
 
-Manually exploring unfamiliar datasets can be time-consuming.
-DataScope simplifies this process by automatically identifying
-data quality issues, calculating descriptive statistics,
-visualizing relationships, and flagging unusual observations.
+## Try a report
 
-The application runs locally without external AI services,
-paid APIs, or cloud infrastructure.
+1. Choose **Open sample report** to explore the UCI red wine measurements. Use the arrows to switch to synthetic server metrics. You can also drag in a CSV or choose one from your device.
+2. For your own data, pick a review rate and choose **Analyze dataset**. Start with 5% if you want to inspect roughly one in twenty rows. Tied scores can change the actual count.
+3. Start at **Overview**. Inspect **Statistics**, **Correlations** and the two-dimensional PCA plot. On the plot, use **Flagged only** and move the row slider with the arrow keys.
+4. Open **Flagged rows** and compare a high-scoring observation with the source data. Export the analyzed CSV to keep every row with its flag and score. History holds summaries, so download the file before leaving if you need the full results.
 
+| Overview | Principal components |
+| --- | --- |
+| ![Report overview](docs/screenshots/02-analysis-overview.png) | ![PCA scatter plot](docs/screenshots/03-pca-visualization.png) |
 
-## Application Preview
+| Correlations | Flagged observations | History |
+| --- | --- | --- |
+| ![Pearson correlation matrix](docs/screenshots/04-correlation-matrix.png) | ![Ranked observations](docs/screenshots/05-anomaly-detection.png) | ![Analysis summaries](docs/screenshots/06-analysis-history.png) |
 
-### Dashboard
+## What the results mean
 
-![DataScope Dashboard](docs/screenshots/01-dashboard.png)
+DataScope fits a new forest for each dataset. A higher score means a row was easier for the trees to isolate. Scores measure unusualness within that file. They cannot tell you the probability of a fault or identify its cause.
 
-### Analysis Overview
+Only varying numerical columns enter the model. DataScope counts missing values before filling gaps in those columns with their medians. The statistical summaries, correlations and projections use the filled values. The forest uses all standardized features. PCA projects those features into two dimensions for inspection. When the plot retains little variance, points that look close can still differ on other dimensions.
 
-![Analysis Overview](docs/screenshots/02-analysis-overview.png)
+Remove numeric IDs, timestamps used as identifiers and any custom target labels before importing. DataScope automatically excludes `quality`, `is_anomaly`, `Class`, `ds_anomaly` and `ds_anomaly_score` from the analysis and export. It ignores case and surrounding spaces when matching these names. The export adds fresh `ds_anomaly` and `ds_anomaly_score` fields and protects spreadsheet readers against formula-like cell contents. Keep the source CSV for an unchanged copy.
 
-### PCA Visualization
+### Results on the included data
 
-![PCA Scatter Plot](docs/screenshots/03-pca-visualization.png)
+The [browser-engine evaluation](docs/browser-evaluation.json) ran the same TypeScript analysis functions in Node at a 5% review rate.
 
-### Correlation Matrix
+| Input | Rows | Model features | Duplicate rows | Flagged | Variance in PC1 + PC2 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Synthetic server metrics | 500 | 4 | 0 | 25 | 88.72% |
+| UCI red wine | 1,599 | 11 | 240 | 80 | 45.68% |
 
-![Correlation Matrix](docs/screenshots/04-correlation-matrix.png)
+The synthetic flags matched all 25 injected anomalies on the same rows used to fit the model. Removing the label column left predictions unchanged. A [separate Python experiment](docs/MODEL_EVALUATION.md) held out 150 synthetic rows, including seven anomalies. See its [recorded metrics](docs/evaluation_results.json). Neither experiment establishes accuracy on new real-world files. The wine dataset has no verified anomaly labels.
 
-### Anomaly Detection
+## File limits and privacy
 
-![Anomaly Detection](docs/screenshots/05-anomaly-detection.png)
+| Setting | Supported range |
+| --- | --- |
+| Input | One UTF-8 `.csv` up to 5 MiB. Comma, semicolon, tab or pipe delimiters |
+| Rows | 10–10,000 observations, plus the header |
+| Columns | Up to 100 input columns, including 2–50 varying numerical features |
+| Headers and fields | Unique nonblank headers up to 128 characters. Up to 131,072 characters per field |
+| Review rate | 1–20%, default 5% |
+| Detailed anomaly list | Up to 100 highest-scoring flagged rows. The export includes every observation |
 
-### Analysis History
+**On device** is the default. The site loads static assets and public sample files over HTTPS. Your own CSV stays in a Web Worker on your device. Processing speed and memory use depend on your browser and hardware. Use a recent browser with JavaScript, Web Workers and Canvas enabled. A run has a two-minute timeout.
 
-![Analysis History](docs/screenshots/06-analysis-history.png)
+By default the latest 50 summaries, including filenames, are stored in unencrypted `localStorage` for this browser and origin. On shared devices, uncheck **Save summary in this browser** before analysis. Clear **History** to remove existing summaries. Reloading closes the current report. Clearing site data also removes saved summaries.
 
+**Server mode** sends the file to your configured Django API and saves summaries in SQLite. Everyone with access to that API shares the history and can clear it. Keep the server private. Cancelling a request cannot recall an upload already sent.
 
-## Features
+## Run locally
 
-- CSV upload with drag-and-drop support
-- Automatic CSV delimiter detection
-- Dataset overview and data quality reporting
-- Missing value detection and median imputation
-- Descriptive statistical analysis
-- Pearson correlation heatmap
-- Isolation Forest anomaly detection
-- Adjustable anomaly contamination parameter
-- Interactive PCA scatter plot
-- Searchable anomaly records
-- Analyzed CSV export
-- Persistent analysis history using SQLite
-- Responsive, accessible frontend design
-- Lazy-loaded data visualizations
-- Automated backend integration tests
+Use Node.js 24 and npm from the repository root. The frontend is a React and TypeScript application built with Vite. Leave `VITE_API_URL` unset for on-device analysis.
 
-## Technology Stack
-
-| Layer | Technology |
-|---|---|
-| Frontend | React, TypeScript |
-| Styling | Custom CSS design system |
-| Build tools | Vite, Rolldown |
-| Visualization | Recharts |
-| Icons | Lucide React |
-| HTTP client | Axios |
-| Backend | Python, Django |
-| REST API | Django REST Framework |
-| Database | SQLite |
-| Data processing | Pandas, NumPy |
-| Machine learning | Scikit-learn |
-| Anomaly detection | Isolation Forest |
-| Dimensionality reduction | PCA |
-| Testing | Django APITestCase |
-
-## Application Architecture
-
-```mermaid
-flowchart TD
-    A[React Frontend] -->|CSV Upload| B[Django REST API]
-    B --> C[Input Validation]
-    C --> D[Pandas Data Processing]
-    D --> E[Median Imputation]
-    E --> F[Feature Standardization]
-    E --> G[Statistical Analysis]
-    F --> H[Isolation Forest]
-    F --> I[PCA Visualization]
-    G --> J[Analysis Results]
-    H --> J
-    I --> J
-    J --> K[SQLite History]
-    J --> L[CSV Export Sanitization]
-    K --> M[JSON Response]
-    L --> M
-    M --> A
-```
-
-See [Architecture Documentation](docs/ARCHITECTURE.md)
-for additional technical details.
-
-## Machine Learning
-
-DataScope uses Isolation Forest, an unsupervised learning
-algorithm that identifies unusual observations based on
-their relative isolation within a dataset.
-
-Principal Component Analysis (PCA) projects standardized
-numerical features into two dimensions for visualization.
-
-PCA is used for visualization rather than as input to the
-anomaly detection model.
-
-## Model Evaluation
-
-The model was evaluated using a reproducible synthetic
-server-monitoring dataset containing:
-
-- 500 observations
-- Four numerical features
-- 475 normal observations
-- 25 injected anomalies
-
-A stratified 70:30 training and testing split was used
-for held-out evaluation.
-
-| Metric | Held-out model | All-normal baseline |
-|---|---:|---:|
-| Accuracy | 100% | 95.33% |
-| Precision | 100% | 0% |
-| Recall | 100% | 0% |
-| F1-score | 1.00 | 0.00 |
-| ROC-AUC | 1.00 | N/A |
-| False positive rate | 0% | 0% |
-
-The model correctly identified all seven anomalies in the
-150-observation held-out test set.
-
-These results represent controlled synthetic benchmark
-performance and do not establish real-world accuracy.
-
-See [Model Evaluation](docs/MODEL_EVALUATION.md)
-and the [Evaluation Report](docs/evaluation_results.json).
-
-## Frontend Performance
-
-Data visualizations are dynamically imported using React
-lazy loading and Suspense.
-
-| Asset | Minified | Gzip |
-|---|---:|---:|
-| Initial JavaScript | 301.88 kB | 97.85 kB |
-| Deferred PCA chart | 421.92 kB | 119.97 kB |
-| CSS | 13.98 kB | 3.26 kB |
-
-Approximately 58.29% of the combined generated JavaScript
-is deferred until visualization is required.
-
-These measurements were recorded during a successful
-production build.
-
-## Project Structure
-
-```text
-DataScope/
-├── backend/
-│   ├── analytics/
-│   │   ├── migrations/
-│   │   ├── ml_engine.py
-│   │   ├── models.py
-│   │   ├── security.py
-│   │   ├── serializers.py
-│   │   ├── tests.py
-│   │   ├── urls.py
-│   │   └── views.py
-│   ├── config/
-│   ├── manage.py
-│   └── requirements.txt
-├── frontend/
-│   ├── src/
-│   │   ├── components/
-│   │   ├── hooks/
-│   │   ├── services/
-│   │   ├── types/
-│   │   ├── App.tsx
-│   │   ├── App.css
-│   │   └── index.css
-│   └── package.json
-├── datasets/
-├── machine_learning/
-│   ├── evaluate_model.py
-│   └── test_real_dataset.py
-├── scripts/
-│   └── generate_dataset.py
-├── docs/
-└── README.md
-```
-
-## Getting Started
-
-### Prerequisites
-
-- Python compatible with the backend dependencies
-- Node.js compatible with the installed Vite version
-- npm
-- Git
-
-The following setup instructions use Windows PowerShell.
-
-### Backend Setup
-
-From the project root:
-
-```powershell
-python -m venv .venv
-.\.venv\Scripts\Activate.ps1
-
-pip install -r backend/requirements.txt
-
-cd backend
-
-$env:DJANGO_SECRET_KEY = python -c "from django.core.management.utils import get_random_secret_key; print(get_random_secret_key())"
-
-$env:DJANGO_DEBUG = "True"
-
-python manage.py migrate
-python manage.py runserver
-```
-
-The backend runs at:
-
-http://127.0.0.1:8000/
-
-### Frontend Setup
-
-Open another terminal from the project root.
-
-```powershell
+```sh
 cd frontend
 npm ci
 npm run dev
 ```
 
-The frontend normally runs at:
+Open the address Vite prints, usually [localhost:5173](http://localhost:5173/). Run these checks from `frontend/`. The last command refreshes the browser evaluation JSON.
 
-http://localhost:5173/
-
-### Environment Configuration
-
-The frontend API URL can be configured in
-`frontend/.env`:
-
-```env
-VITE_API_URL=http://127.0.0.1:8000/api/
-```
-
-Django configuration supports environment variables
-for secret keys, debug mode, allowed hosts, and
-permitted CORS origins.
-
-## Usage
-
-1. Start the Django and React development servers.
-2. Open the frontend in a browser.
-3. Upload a supported CSV dataset.
-4. Select the assumed anomaly proportion.
-5. Run the analysis.
-6. Explore statistics, correlations, and PCA results.
-7. Review flagged observations.
-8. Export the analyzed dataset.
-9. View previous analysis summaries in History.
-
-## API Reference
-
-| Method | Endpoint | Description |
-|---|---|---|
-| GET | `/api/health/` | Backend connectivity |
-| POST | `/api/analyze/` | Analyze an uploaded CSV |
-| GET | `/api/history/` | Retrieve analysis history |
-| DELETE | `/api/history/clear/` | Delete analysis history |
-
-Example API request from the project root:
-
-```powershell
-curl.exe -X POST "http://127.0.0.1:8000/api/analyze/" -F "file=@datasets/server_metrics.csv" -F "contamination=0.05"
-```
-
-## Application Limits
-
-| Constraint | Limit |
-|---|---:|
-| CSV upload size | 5 MiB |
-| Minimum observations | 10 |
-| Maximum observations | 10,000 |
-| Maximum total columns | 100 |
-| Minimum usable numerical features | 2 |
-| Maximum usable numerical features | 50 |
-| Contamination range | 1% to 20% |
-| Anomaly records displayed | 100 |
-| Recent history records | 50 |
-
-## Automated Testing
-
-Run backend tests:
-
-```powershell
-cd backend
-python manage.py test analytics -v 2
-```
-
-Frontend code quality checks:
-
-```powershell
-cd frontend
+```sh
+npm test
 npm run lint
 npm run build
+node --experimental-strip-types checks/evaluate.mjs
 ```
 
-The initial backend integration suite passed all 19 tests
-in 1.827 seconds. Additional security tests cover CSV
-sanitization and dataset column limits.
+For browser journeys and deployment checks, see [QA](docs/QA.md). The [GitHub Pages workflow](.github/workflows/pages.yml) publishes the static frontend at `/DataScope/`. The public build requires no Django server or paid inference service.
 
-## Reproduce the ML Evaluation
+### Optional Django setup
 
-From the project root with the virtual environment active:
+For the Python implementation, use a separate private development server. Run these commands in PowerShell from the repository root with Python 3.13.
 
 ```powershell
-python scripts/generate_dataset.py
-python machine_learning/evaluate_model.py
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r backend/requirements.txt
+Set-Location backend
+..\.venv\Scripts\python.exe manage.py test analytics -v 2
+..\.venv\Scripts\python.exe manage.py migrate
+..\.venv\Scripts\python.exe manage.py runserver 127.0.0.1:8000
 ```
 
-The evaluation report is generated at:
+In a second PowerShell session, start Vite from the repository root after installing the frontend dependencies. Stop the previous Vite instance first so the allowed development origin stays on port 5173.
 
-`docs/evaluation_results.json`
+```powershell
+Set-Location frontend
+$env:VITE_API_URL = "http://127.0.0.1:8000/api/"
+npm run dev
+```
 
-## Security
+To return to browser mode, stop Vite, remove the variable with `Remove-Item Env:VITE_API_URL`, check for overrides in `frontend/.env*` and restart Vite. The URL is part of the frontend build. Never put a secret in it. See the [architecture guide](docs/ARCHITECTURE.md) for endpoints, server defaults and storage behavior.
 
-DataScope includes local-development safeguards such as:
+### Reproduce the Python evaluation
 
-- File extension and size validation
-- Dataset row and column limits
-- Restricted CORS origins
-- Environment-based secret configuration
-- UTF-8 encoding validation
-- CSV formula injection mitigation
-- Internal error logging
+These PowerShell commands run from the repository root. The generator replaces both synthetic fixtures and the evaluator refreshes `docs/evaluation_results.json`.
 
-DataScope is a local-development portfolio project,
-not a production-ready public service.
+```powershell
+.\.venv\Scripts\python.exe scripts/generate_dataset.py
+.\.venv\Scripts\python.exe machine_learning/evaluate_model.py
+```
 
-## Datasets
+## Attribution
 
-The project uses a synthetic server-monitoring dataset
-and the UCI Red Wine Quality dataset.
-
-See [Dataset Documentation](datasets/README.md)
-for source information, attribution, and usage limitations.
-
-## Known Limitations
-
-- Only usable numerical features are analyzed by the model.
-- Anomaly contamination is specified by the user.
-- Anomaly scores are not probabilities.
-- Models are fitted separately for each uploaded dataset.
-- Analysis history stores summaries rather than full reports.
-- Known target columns are excluded from analysis and export.
-- Synthetic benchmark results may not generalize to real data.
-- User authentication and public deployment are not implemented.
-
-## Future Improvements
-
-- User-selectable feature exclusion
-- Additional anomaly detection algorithms
-- Model comparison and threshold calibration
-- Support for categorical feature encoding
-- Downloadable analytical reports
-- Larger and more challenging benchmark datasets
-- Frontend automated testing
-- Authentication and production deployment
-
-## Acknowledgements
-
-Built using Django, Django REST Framework, React,
-TypeScript, Pandas, NumPy, Scikit-learn, Recharts,
-and other open-source libraries.
-
-The Wine Quality dataset is provided by the UCI
-Machine Learning Repository under CC BY 4.0.
+The [UCI Wine Quality dataset](https://doi.org/10.24432/C56S3T) by Cortez, Cerdeira, Almeida, Matos and Reis (2009) is distributed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The server measurements are synthetic. See [dataset notes](datasets/README.md) and the [project license](LICENSE).
 

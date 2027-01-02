@@ -1,0 +1,32 @@
+✔ the bundled wine data has 1,599 rows and 11 features, excluding the target (135.4933ms)
+✔ the server metrics have identical model inputs with or without ground truth (34.7363ms)
+✔ label and prior score columns are stripped before all calculations, rows and exports (6.3938ms)
+✔ handles BOM, empty lines, quoted headers, embedded newlines and escaped quotes (4.9133ms)
+✔ rejects malformed quoting, mismatched widths, ambiguous headers, binary and empty files (3.5387ms)
+✔ bounds row counts, feature counts, physical columns and UTF-8 byte size (152.9368ms)
+✔ median imputation preserves missing source values and uses sample statistics (2.6535ms)
+✔ requires at least two varying numerical columns and rejects overflow (1.6163ms)
+✔ PCA inputs and Pearson values remain finite for extreme scales (1.7335ms)
+✔ prototype-named columns remain own data properties and duplicate counting uses all source features (1.4367ms)
+✔ exports original lexical values and quotes all fields, including hostile headers (2.8572ms)
+✔ neutralizes spreadsheet formulas, whitespace, controls and compatibility characters (1.6362ms)
+✔ all injected anomalies rank above the normal observations without exposing their labels (157.6813ms)
+✔ wine review excludes quality, preserves original record numbers and returns descending scores (205.7678ms)
+✔ the review rate changes the classification threshold while keeping scores and coordinates fixed (70.7178ms)
+✔ a percentile between scores interpolates and a tie at the cutoff stays together (4.2205ms)
+✔ the top 100 displayed rows do not truncate the full review export (292.7584ms)
+✔ PCA preserves both dimensions and pairwise distances in an isotropic plane (5.1681ms)
+✔ a rank-one matrix produces a zero-variance second component (4.6741ms)
+✔ models reject invalid matrices (4.3261ms)
+✔ tree leaf correction treats identical rows equally and ranks a rare row above them (19.6931ms)
+✔ server PCA agrees with the Python reference and all 25 injected anomalies rank first in sample (113.9221ms)
+✔ red wine PCA agrees with Python and the most unusual rows overlap the reference forest (54.7353ms)
+✔ a 10,000-by-50 matrix produces finite outputs without changing shape (530.4811ms)
+ℹ tests 24
+ℹ suites 0
+ℹ pass 24
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1379.943

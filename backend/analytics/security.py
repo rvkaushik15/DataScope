@@ -41,7 +41,13 @@ def sanitize_csv_cell(value: str) -> str:
 
     # Inspect the value without leading whitespace.
 
-    candidate = normalized.lstrip()
+    # Some spreadsheet readers skip hidden control and format characters.
+    start = 0
+    for char in normalized:
+        if not char.isspace() and unicodedata.category(char) not in {"Cf", "Cc"}:
+            break
+        start += 1
+    candidate = normalized[start:]
 
     # Preserve legitimate numerical values,
     # including negative numbers and scientific

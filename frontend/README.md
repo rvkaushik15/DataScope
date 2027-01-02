@@ -1,75 +1,36 @@
-# React + TypeScript + Vite
+# DataScope frontend
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+The React and TypeScript frontend runs numerical CSV analysis in a Web Worker by default. A separate build can send files to the [private Django API](../docs/ARCHITECTURE.md#optional-rest-api). See the [project guide](../README.md) for sample data, file limits and privacy details.
 
-Currently, two official plugins are available:
+## Development
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+Use Node.js 24 and npm. Run these commands in `frontend/` within the full checkout so Vite can import the two sample CSVs from `../datasets/`.
 
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
-
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-
+```sh
+npm ci
+npm run dev
 ```
 
-You can also install [eslint-plugin-react-x](https://npmx.dev/package/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://npmx.dev/package/eslint-plugin-react-dom) for React-specific lint rules:
+Leave `VITE_API_URL` unset to keep analysis on the device. The workspace shows **On device** in this mode. For a private Django instance, set `VITE_API_URL=http://127.0.0.1:8000/api/` before starting Vite. The URL is public in the compiled JavaScript. Do not include credentials.
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+## Checks and build
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+| Command | Purpose |
+| --- | --- |
+| `npm test` | Run the Node tests for parsing, analysis and numerical routines |
+| `npm run lint` | Check the TypeScript and React source with ESLint |
+| `npm run build` | Run the TypeScript build and bundle the app, worker and sample files into `dist/` |
+| `npm run preview` | Serve the latest build for local inspection |
+| `node --experimental-strip-types checks/evaluate.mjs` | Refresh [browser evaluation results](../docs/browser-evaluation.json) from the repository datasets |
 
-```
+Vite defaults to the root URL. The public build sets `DATASCOPE_BASE=/DataScope/` to match the repository path on GitHub Pages. Use the same setting for build and preview when checking that deployment path. Serve the bundle over HTTP so the module worker and sample URLs can resolve.
+
+## Source map
+
+- [App.tsx](src/App.tsx) coordinates the workspace, report, guide, history and active job.
+- [services/api.ts](src/services/api.ts) selects the local worker or configured API, handles cancellation and manages summaries.
+- [engine/](src/engine/) contains the worker, CSV preparation, statistical calculations, Isolation Forest, PCA and export logic.
+- [components/](src/components/) contains the file picker, sample preview, Canvas plot, report tables and history.
+- [types/analysis.ts](src/types/analysis.ts) defines the common result and history contracts.
+
+The [QA report](../docs/QA.md) records the browser journeys and release checks.

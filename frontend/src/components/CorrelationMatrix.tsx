@@ -2,14 +2,14 @@ import type { CorrelationResult } from "../types/analysis";
 import TableRegion from "./TableRegion";
 
 function tint(value: number): string {
-  const base = value < 0 ? "--ochre" : "--forest";
-  return `color-mix(in srgb, var(${base}) ${Math.min(1, Math.abs(value)) * 30}%, var(--paper))`;
+  const base = value < 0 ? "--orange" : "--teal";
+  return `color-mix(in srgb, var(${base}) ${Math.min(1, Math.abs(value)) * 43}%, var(--paper))`;
 }
 
 export default function CorrelationMatrix({ data }: { data: CorrelationResult }) {
   return (
     <figure className="correlation-figure" aria-labelledby="correlation-title">
-      <h3 id="correlation-title">Correlation matrix</h3>
+      <h2 id="correlation-title">Correlation matrix</h2>
       <p className="small muted">Pearson correlation between numerical features.</p>
       <TableRegion label="Scrollable correlation matrix">
         <table className="correlation-table">

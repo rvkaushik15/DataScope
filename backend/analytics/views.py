@@ -1,13 +1,12 @@
 
 import logging
-import io
 
-import pandas as pd
 from rest_framework import status
 from rest_framework.decorators import api_view, parser_classes
 from rest_framework.parsers import MultiPartParser, FormParser
 from rest_framework.response import Response
 
+from .dataset import read_csv
 from .ml_engine import analyze_dataset
 from .models import AnalysisHistory
 from .serializers import AnalysisHistorySerializer
@@ -16,7 +15,6 @@ from .serializers import AnalysisHistorySerializer
 logger = logging.getLogger(__name__)
 
 MAX_FILE_SIZE = 5 * 1024 * 1024
-MAX_ROWS = 10000
 
 
 # -------------------------------------------------
@@ -95,55 +93,10 @@ def analyze_csv(request):
         )
 
 
-    # Read CSV and execute ML pipeline
+    # Validate all records before invoking the model or storing any history.
     try:
-
-        
-        # Convert uploaded binary data into text
-        file_content = uploaded_file.read().decode("utf-8-sig")
-
-        # Create an in-memory text file
-        csv_buffer = io.StringIO(file_content)
-
-        # Read the CSV dataset
-        df = pd.read_csv(
-            csv_buffer,
-            sep=None,
-            engine="python",
-            nrows=MAX_ROWS + 1
-        )
-
-
-        # Validate dataset size
-        if len(df) > MAX_ROWS:
-
-            return Response(
-                {"error": "Maximum 10,000 rows supported."},
-                status=status.HTTP_400_BAD_REQUEST
-            )
-
-
-        # Exclude known target columns
-        # to avoid using labels as ML features
-        features = df.drop(
-            columns=[
-                "quality",
-                "is_anomaly",
-                "Class",
-                "ds_anomaly",
-                "ds_anomaly_score"
-            ],
-            errors="ignore"
-        )
-
-
-        # Run our machine learning engine
-        results = analyze_dataset(
-            features,
-            contamination=contamination
-        )
-
-
+        frame = read_csv(uploaded_file.read().decode("utf-8-sig"))
+        results = analyze_dataset(frame, contamination=contamination)
         overview = results["overview"]
 
         anomaly_summary = results["anomaly_summary"]
@@ -193,22 +146,6 @@ def analyze_csv(request):
         return Response(
             results,
             status=status.HTTP_200_OK
-        )
-
-
-    except pd.errors.EmptyDataError:
-
-        return Response(
-            {"error": "The uploaded CSV file is empty."},
-            status=status.HTTP_400_BAD_REQUEST
-        )
-
-
-    except pd.errors.ParserError:
-
-        return Response(
-            {"error": "The CSV format is invalid."},
-            status=status.HTTP_400_BAD_REQUEST
         )
 
 
