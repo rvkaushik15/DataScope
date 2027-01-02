@@ -1,0 +1,66 @@
+name: Test and publish DataScope
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'frontend/**'
+      - 'datasets/**'
+      - 'backend/**'
+      - '.github/workflows/pages.yml'
+  workflow_dispatch:
+
+permissions: {}
+concurrency:
+  group: datascope-pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.repository == 'rvkaushik15/DataScope' && github.event.repository.visibility == 'public' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Install pinned browser dependencies and run quality checks
+        working-directory: frontend
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm run lint
+          npm test
+          DATASCOPE_BASE=/DataScope/ npm run build
+          node checks/release.mjs
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf
+        with:
+          path: frontend/dist
+          retention-days: 1
+  deploy:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Publish frontend only
+        id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346
+      - name: Check the new browser application
+        env:
+          SITE: ${{ steps.deployment.outputs.page_url }}
+        run: |
+          for n in {1..10}; do
+            if curl -fsSL --max-time 12 "$SITE" | grep -q 'worker-src'; then exit 0; fi
+            sleep 8
+          done
+          exit 1
